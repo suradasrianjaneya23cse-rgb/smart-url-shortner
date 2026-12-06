@@ -1,0 +1,52 @@
+############################
+# Frontend
+############################
+
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+############################
+# Backend
+############################
+
+backend/target/
+backend/build/
+backend/.gradle/
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+############################
+# Logs
+############################
+
+*.log
+logs/
+
+############################
+# IDE
+############################
+
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.history/
+
+############################
+# OS
+############################
+
+.DS_Store
+Thumbs.db
+
+############################
+# Java
+############################
+
+*.class
