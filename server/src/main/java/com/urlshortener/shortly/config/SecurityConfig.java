@@ -40,6 +40,7 @@ public class SecurityConfig {
 .authorizeHttpRequests(auth -> auth
     .requestMatchers("/api/auth/**", "/").permitAll()
     .requestMatchers("/error").permitAll()
+    .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/urls/validate/**").permitAll()
     .requestMatchers(org.springframework.http.HttpMethod.GET, "/{shortCode:[a-zA-Z0-9_-]+}", "/{shortCode:[a-zA-Z0-9_-]+}/**").permitAll()
     .anyRequest().authenticated()
 )

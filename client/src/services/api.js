@@ -32,6 +32,10 @@ export const getBackendRedirectUrl = (shortCode, password = '') =>
   `${API_URL}/${encodeURIComponent(shortCode)}${password ? `?password=${encodeURIComponent(password)}` : ''}`;
 
 export const urlAPI = {
+  validateShortURL: async (shortCode, password = '') =>
+    (await apiClient.get(`/api/urls/validate/${encodeURIComponent(shortCode)}`, {
+      params: password ? { password } : {},
+    })).data,
   createShortURL: async (url, customAlias = null, expiresAt = null, password = null) =>
     (await apiClient.post('/api/urls/shorten', {
       url,

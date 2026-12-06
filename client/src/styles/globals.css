@@ -161,8 +161,11 @@ input:focus-visible {
 .primary-button.compact { padding:10px 14px; }
 .primary-button:disabled { opacity:.55; }
 .secondary-button { background:white; color:#334155; border:1px solid #cbd5e1; }
+.secondary-button.compact { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; }
+.secondary-button.compact svg, .primary-button.compact svg { width:18px; height:18px; }
 .auth-switch { text-align:center; color:#64748b; font-size:14px; }
 .dashboard-shell { max-width:1100px; margin:auto; padding:44px 24px 80px; }
+.dashboard-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .page-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
 .page-heading h1 { font-size:32px; color:#0f172a; }
 .eyebrow { color:#2563eb; text-transform:uppercase; letter-spacing:.12em; font-size:12px; font-weight:900; }
@@ -174,6 +177,10 @@ input:focus-visible {
 .create-card h2 { margin-bottom:16px; }
 .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .form-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+.visit-form-row { display:flex; gap:10px; align-items:stretch; }
+.visit-form-row input { flex:1; min-width:0; }
+.visit-error { display:flex; align-items:center; gap:7px; margin-top:12px; color:#b91c1c; font-size:14px; }
+.visit-error svg { width:17px; height:17px; flex:none; }
 .empty-state { background:white; border:1px dashed #cbd5e1; border-radius:16px; padding:48px 20px; text-align:center; color:#64748b; }
 .url-table { display:flex; flex-direction:column; gap:10px; }
 .url-row { display:grid; grid-template-columns:minmax(0,1fr) 150px 150px; align-items:center; gap:16px; background:white; border:1px solid #e2e8f0; border-radius:14px; padding:16px; }
@@ -195,8 +202,11 @@ input:focus-visible {
 .profile-card span { color:#64748b; }
 @media (max-width:700px) {
   .navbar-actions a:not(.nav-primary), .navbar-actions button { display:none; }
-  .page-heading { align-items:flex-end; }
+  .page-heading { align-items:flex-start; flex-direction:column; gap:14px; }
+  .dashboard-actions { width:100%; }
+  .dashboard-actions button { flex:1; }
   .stat-grid, .form-grid { grid-template-columns:1fr; }
+  .visit-form-row { flex-direction:column; }
   .url-row { grid-template-columns:1fr; }
   .url-meta { flex-direction:row; gap:14px; }
   .row-actions { justify-content:flex-start; }

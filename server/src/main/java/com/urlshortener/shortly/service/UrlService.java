@@ -13,6 +13,7 @@ import com.urlshortener.shortly.model.User;
 import com.urlshortener.shortly.repository.UrlMappingRepository;
 import com.urlshortener.shortly.repository.UserRepository;
 import com.urlshortener.shortly.util.Base62;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,11 +30,14 @@ public class UrlService {
     private final UrlMappingRepository repository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String baseUrl;
 
-    public UrlService(UrlMappingRepository repository, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UrlService(UrlMappingRepository repository, UserRepository userRepository, PasswordEncoder passwordEncoder,
+                      @Value("${app.base-url:https://shortly.com}") String baseUrl) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.baseUrl = baseUrl.replaceAll("/+$", "");
     }
 
     @Transactional
@@ -67,11 +71,8 @@ public class UrlService {
             }
         }
 
-        String domainPrefix = generateRandomDomain();
-
         UrlMapping mapping = UrlMapping.builder()
                 .shortCode(shortCode)
-                .domainPrefix(domainPrefix)
                 .originalUrl(originalUrl)
                 .password(request.getPassword() == null || request.getPassword().isBlank()
                         ? null
@@ -89,27 +90,20 @@ public class UrlService {
 
     @Transactional
     public String getOriginalUrlAndIncrementClick(String shortCode, String suppliedPassword) {
-        UrlMapping mapping = repository.findByShortCode(shortCode)
-                .orElseThrow(() -> new UrlNotFoundException(
-                        "URL with short code '" + shortCode + "' was not found"
-                ));
+        UrlMapping mapping = findActiveMapping(shortCode);
+        verifyPassword(mapping, suppliedPassword);
 
-        if (mapping.getExpiresAt() != null &&
-                mapping.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new UrlExpiredException(
-                    "URL with short code '" + shortCode + "' has expired"
-            );
+        if (repository.incrementClickCount(shortCode) == 0) {
+            throw notFound(shortCode);
         }
-
-        if (mapping.getPassword() != null &&
-                (suppliedPassword == null || !passwordEncoder.matches(suppliedPassword, mapping.getPassword()))) {
-            throw new AccessDeniedException("A valid password is required");
-        }
-
-        mapping.setClickCount(mapping.getClickCount() + 1);
-        repository.save(mapping);
 
         return mapping.getOriginalUrl();
+    }
+
+    @Transactional(readOnly = true)
+    public void validateShortUrl(String shortCode, String suppliedPassword) {
+        UrlMapping mapping = findActiveMapping(shortCode);
+        verifyPassword(mapping, suppliedPassword);
     }
 
     @Transactional(readOnly = true)
@@ -177,12 +171,29 @@ public class UrlService {
         }
     }
 
-    private String generateRandomDomain() {
-        String[] tlds = {"com", "link", "io", "sh", "to", "net"};
-        String randomTld = tlds[(int) (Math.random() * tlds.length)];
-        String randomHost = Base62.generateRandomCode(5).toLowerCase();
+    private UrlMapping findActiveMapping(String shortCode) {
+        UrlMapping mapping = repository.findByShortCode(shortCode)
+                .orElseThrow(() -> notFound(shortCode));
 
-        return randomHost + "." + randomTld;
+        if (mapping.getExpiresAt() != null &&
+                mapping.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new UrlExpiredException(
+                    "URL with short code '" + shortCode + "' has expired"
+            );
+        }
+
+        return mapping;
+    }
+
+    private void verifyPassword(UrlMapping mapping, String suppliedPassword) {
+        if (mapping.getPassword() != null &&
+                (suppliedPassword == null || !passwordEncoder.matches(suppliedPassword, mapping.getPassword()))) {
+            throw new AccessDeniedException("A valid password is required");
+        }
+    }
+
+    private UrlNotFoundException notFound(String shortCode) {
+        return new UrlNotFoundException("URL with short code '" + shortCode + "' was not found");
     }
 
     private String normalizeAndValidateUrl(String rawUrl) {
@@ -213,11 +224,7 @@ public class UrlService {
     }
 
     private UrlResponse mapToResponse(UrlMapping mapping) {
-        String domain = mapping.getDomainPrefix() != null
-                ? mapping.getDomainPrefix()
-                : generateRandomDomain();
-
-        String fullShortUrl = "https://" + domain + "/" + mapping.getShortCode();
+        String fullShortUrl = baseUrl + "/" + mapping.getShortCode();
 
         return UrlResponse.builder()
                 .shortCode(mapping.getShortCode())

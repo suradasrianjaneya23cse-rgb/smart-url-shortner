@@ -49,7 +49,7 @@ The application can be configured via environment variables or via `application.
 | Environment Variable | Description | Default Value |
 | -------------------- | ----------- | ------------- |
 | `PORT` | HTTP Server Port | `8080` |
-| `APP_BASE_URL` | Base URL used to construct short URLs | `http://localhost:8080` |
+| `APP_BASE_URL` | Base URL used to construct short URLs | `https://shortly.com` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:3000,http://localhost:5173` |
 | `SPRING_DATASOURCE_URL` | PostgreSQL JDBC Connection URL | `jdbc:h2:mem:shortlydb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE` |
 | `SPRING_DATASOURCE_USERNAME` | Database Username | `sa` |
@@ -86,7 +86,7 @@ mvn spring-boot:run
     ```json
     {
       "shortCode": "my-custom-code",
-      "shortUrl": "http://localhost:8080/my-custom-code",
+      "shortUrl": "https://shortly.com/my-custom-code",
       "originalUrl": "https://example.com/very/long/url",
       "clickCount": 0,
       "clicks": 0,
@@ -139,3 +139,43 @@ Auto-generated short codes utilize **Base62 encoding** (`0-9`, `a-z`, `A-Z`) app
 - Unique numeric ID `1` -> Base62 short code `"1"`
 - Unique numeric ID `125` -> Base62 short code `"21"`
 - Custom aliases are validated against character set `[a-zA-Z0-9_-]` and checked for uniqueness prior to persistence.
+
+---
+
+## 🐳 Docker, Jenkins, and Kubernetes
+
+Deployment assets are provided at the repository root:
+
+- `docker-compose.yml` runs PostgreSQL, the Spring Boot API, and the React client.
+- `server/Dockerfile` and `client/Dockerfile` build the two application images.
+- `Jenkinsfile` runs backend tests and the client build, publishes Docker Hub images, and can optionally update existing Kubernetes deployments.
+- `k8s/` contains Kustomize manifests for PostgreSQL, backend, frontend, and ingress.
+
+### Run locally with Docker Compose
+
+From the repository root:
+
+```bash
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Open the frontend at `http://localhost:3000`. Local short links use `http://localhost:8080`. The PostgreSQL data is stored in the `postgres_data` named volume. The credentials in `.env.example` are for local development only.
+
+### Jenkins setup
+
+Use a Linux Jenkins agent with Maven, Node.js, Docker CLI, and (for Kubernetes deployments) `kubectl` installed. Configure a Jenkins username/password credential named `dockerhub-credentials`. Set the pipeline's `IMAGE_NAMESPACE` parameter to your Docker Hub username or organization.
+
+To enable the optional Kubernetes deployment stage, create a Jenkins secret-file credential named `shortly-kubeconfig`; bootstrap the namespace and workloads using the Kubernetes instructions below first.
+
+### Deploy to Kubernetes
+
+Install an Ingress controller and provide a TLS secret named `shortly-com-tls` for `shortly.com`. Set the image names in `k8s/kustomization.yaml` to your Docker Hub namespace. Create the namespace and application secrets, then apply the manifests:
+
+```bash
+kubectl apply -f k8s/namespace.yaml
+kubectl -n shortly create secret generic shortly-secrets --from-literal=POSTGRES_PASSWORD='<strong-password>' --from-literal=JWT_SECRET='<strong-random-secret>'
+kubectl apply -k k8s/
+```
+
+The Kubernetes deployment expects publicly pullable Docker Hub images unless you configure an image pull secret. Replace the sample secrets and image namespace before deploying.

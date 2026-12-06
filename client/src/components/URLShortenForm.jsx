@@ -320,7 +320,7 @@ export default function URLShortenForm({
               <span className="text-xs font-bold text-slate-700">Set expiration</span>
             </button>
 
-            <button
+            {/* <button
               type="button"
               onClick={() => toggleTab('password')}
               className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center space-y-2 transition-all cursor-pointer ${
@@ -333,7 +333,7 @@ export default function URLShortenForm({
                 <Lock className="w-5 h-5" />
               </div>
               <span className="text-xs font-bold text-slate-700">Password protect</span>
-            </button>
+            </button> */}
           </>
         )}
       </div>

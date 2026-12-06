@@ -1,44 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Copy, Check, ExternalLink, Download, Link2, QrCode } from 'lucide-react';
 import { copyToClipboard } from '../utils/validators';
 import { getBackendRedirectUrl } from '../services/api';
 
-const TLDs = ['com', 'link', 'io', 'sh', 'to', 'net'];
-
-// Generates a random 5-character alphanumeric domain for display (e.g. s3x9a.link, k8m2q.com)
-const formatDisplayShortUrl = (data) => {
-  if (!data) return '';
-  const code = data.shortCode || '8';
-  
-  if (data.shortUrl && !data.shortUrl.includes('localhost')) {
-    return data.shortUrl;
-  }
-
-  // Create a clean short domain host without any localhost
-  const seed = String(code);
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash << 5) - hash + seed.charCodeAt(i);
-    hash |= 0;
-  }
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let host = '';
-  let absHash = Math.abs(hash);
-  for (let i = 0; i < 5; i++) {
-    host += chars.charAt((absHash + i * 7) % chars.length);
-  }
-  const tld = TLDs[absHash % TLDs.length];
-
-  return `https://${host}.${tld}/${code}`;
-};
-
 export default function ResultCard({ data }) {
   const [copied, setCopied] = useState(false);
-
-  // Always compute a clean, non-localhost short URL string
-  const displayShortUrl = useMemo(() => formatDisplayShortUrl(data), [data]);
+  const displayShortUrl = data?.shortUrl || (data?.shortCode ? getBackendRedirectUrl(data.shortCode) : '');
 
   const handleCopyURL = async () => {
     if (!displayShortUrl) return;

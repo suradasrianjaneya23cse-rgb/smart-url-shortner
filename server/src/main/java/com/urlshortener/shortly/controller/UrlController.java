@@ -23,6 +23,13 @@ public class UrlController {
 
     private final UrlService urlService;
 
+    @GetMapping("/validate/{shortCode}")
+    public ResponseEntity<Void> validateShortUrl(@PathVariable String shortCode,
+                                                  @RequestParam(required = false) String password) {
+        urlService.validateShortUrl(shortCode, password);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/shorten")
     public ResponseEntity<UrlResponse> shortenUrl(@Valid @RequestBody ShortenRequest request,
                                                    Authentication authentication) {
